@@ -1,0 +1,1331 @@
+{
+  "name": "\ud83c\udfe0 AI Real Estate Marketing Kit \u2014 Full System",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'You are an expert real estate visual marketing specialist and AI image prompt engineer. Based on this property listing, create TWO detailed image generation prompts that will produce stunning marketing visuals for Instagram and LinkedIn.\\n\\nPROPERTY:\\nTitle: ' + $json.propertyTitle + '\\nLocation: ' + $json.location + '\\nPrice: ' + $json.price + '\\nConfig: ' + $json.config + ' | Area: ' + $json.area + '\\nFeatures: ' + $json.features + '\\nBuilder: ' + $json.builder + '\\nPossession: ' + $json.possession + ' | ' + $json.furnishing + '\\n\\nReturn EXACT JSON (no markdown, no backticks):\\n{\\n  \"instagram_image_prompt\": \"A highly detailed, photorealistic AI image generation prompt for Instagram. Should show a luxurious, aspirational interior or exterior scene that matches this property. Include: lighting style (golden hour / soft natural / cinematic), camera angle, mood, specific architectural elements matching the property features, color palette matching the location. Make it scroll-stopping. Under 150 words.\",\\n  \"linkedin_image_prompt\": \"A professional, premium AI image generation prompt for LinkedIn. Should convey prestige, investment value, and lifestyle. More architectural exterior or aerial perspective style. Professional tone. Mentions skyline or landmark if applicable. Under 150 words.\",\\n  \"instagram_caption\": \"Ready-to-post Instagram caption for this AI-generated visual. Aspirational tone. Emojis. 20 hashtags. Under 150 words.\",\\n  \"linkedin_caption\": \"Ready-to-post LinkedIn caption. Professional investor tone. Focus on lifestyle and ROI. Max 5 hashtags. Under 120 words.\"\\n}' }] }], generationConfig: { temperature: 0.8, maxOutputTokens: 1500 } }) }}",
+        "options": {}
+      },
+      "id": "3ba1ba2f-a480-4715-b4a5-b946f750b6f9",
+      "name": "\ud83e\udd16 Gemini: Create Image Prompts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -32,
+        256
+      ],
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Query Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiResp = $input.first().json;\nconst prop = $('\ud83d\udd27 Parse Property Details').first().json;\n\nlet prompts = {};\ntry {\n  const raw = aiResp?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';\n  prompts = JSON.parse(raw.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim());\n} catch(e) {\n  prompts = {\n    instagram_image_prompt: `Photorealistic luxury ${prop.config} apartment interior, ${prop.location}, golden hour lighting, modern design, marble floors, panoramic windows, cinematic composition, 8K quality`,\n    linkedin_image_prompt: `Premium real estate exterior, ${prop.location} skyline, architectural photography, sunset lighting, luxury residential building, professional composition`,\n    instagram_caption: `\u2728 Dream home alert! ${prop.propertyTitle}\\n\ud83d\udccd ${prop.location}\\n\ud83d\udcb0 ${prop.price}\\n\\nContact us today!`,\n    linkedin_caption: `Presenting an exceptional investment opportunity: ${prop.propertyTitle} at ${prop.price}. Prime ${prop.location} location.`\n  };\n}\n\nreturn [{ json: { ...prop, prompts } }];"
+      },
+      "id": "d451297e-767c-49e0-98c1-7820933b413d",
+      "name": "\ud83d\udd00 Parse Image Prompts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        192,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.openai.com/v1/images/generations",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  model: \"gpt-image-2\",\n  prompt: $json.prompts.instagram_image_prompt + \". Style: Instagram marketing post, square format, vibrant, premium real estate photography aesthetic.\",\n  n: 1,\n  size: \"1024x1024\"\n}) }}",
+        "options": {}
+      },
+      "id": "40809dc4-f15d-4379-b4f6-8f51c4ec8c35",
+      "name": "\ud83c\udfa8 Gemini Image: Generate Instagram Visual",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        416,
+        256
+      ],
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Query Auth account"
+        },
+        "openAiApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/images/generations",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "model",
+              "value": "gpt-image-2"
+            },
+            {
+              "name": "=size",
+              "value": "1024x1024"
+            },
+            {
+              "name": "prompt",
+              "value": "{{ $json.prompts.linkedin_image_prompt + \". Style: LinkedIn professional post, landscape format, premium real estate photography, corporate aesthetic.\" }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c419ce93-158c-4583-8116-a8ecc4d75548",
+      "name": "\ud83c\udfa8 Gemini Image: Generate LinkedIn Visual",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        640,
+        256
+      ],
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Query Auth account"
+        },
+        "openAiApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const instaResp = $('\ud83c\udfa8 Gemini Image: Generate Instagram Visual').first().json;\nconst linkedinResp = $('\ud83c\udfa8 Gemini Image: Generate LinkedIn Visual').first().json;\nconst prop = $('\ud83d\udd00 Parse Image Prompts').first().json;\nconst prompts = prop.prompts || {};\n\n// Extract Instagram image base64 (OpenAI gpt-image-2 format)\nlet instaImageBase64 = null;\nlet instaImageMime = 'image/png';\ntry {\n  instaImageBase64 = instaResp?.data?.[0]?.b64_json || null;\n} catch(e) {}\n\n// Extract LinkedIn image base64 (OpenAI gpt-image-2 format)\nlet linkedinImageBase64 = null;\nlet linkedinImageMime = 'image/png';\ntry {\n  linkedinImageBase64 = linkedinResp?.data?.[0]?.b64_json || null;\n} catch(e) {}\n\nconst hasInsta = !!instaImageBase64;\nconst hasLinkedin = !!linkedinImageBase64;\n\n// Build HTML email body\nconst c = {bg:'#0d1117',card:'#161b22',border:'#1e293b',orange:'#f97316',blue:'#2563eb',pink:'#ec4899',purple:'#8b5cf6',white:'#ffffff',light:'#e2e8f0',gray:'#94a3b8',green:'#22c55e',teal:'#0d9488'};\n\nconst emailBody = '<div style=\"background:'+c.bg+';padding:0;font-family:Segoe UI,Arial,sans-serif;max-width:650px;margin:0 auto;\">' +\n'<div style=\"background:linear-gradient(135deg,#ec4899 0%,#8b5cf6 100%);padding:28px 24px;text-align:center;border-radius:8px 8px 0 0;\">' +\n'<h1 style=\"margin:0;color:#fff;font-size:18px;font-weight:800;\">\ud83c\udfa8 AI-Generated Marketing Visuals</h1>' +\n'<p style=\"margin:6px 0 0;color:#fce7f3;font-size:13px;\">'+prop.propertyTitle+' | '+prop.price+'</p></div>' +\n'<div style=\"background:'+c.card+';padding:20px;border:1px solid '+c.border+';border-top:none;border-radius:0 0 8px 8px;\">' +\n'<p style=\"color:'+c.light+';font-size:14px;margin:0 0 16px;\">Hi '+prop.agentName+', your AI-generated property marketing visuals are ready. ' + (hasInsta || hasLinkedin ? 'Images are attached to this email.' : 'Image generation encountered an issue \u2014 please see captions below to retry manually.') + '</p>' +\n\n'<div style=\"background:'+c.bg+';border-radius:8px;padding:14px;margin:0 0 16px;border-left:4px solid #ec4899;\">' +\n'<p style=\"color:#ec4899;font-size:13px;font-weight:700;margin:0 0 8px;\">\ud83d\udcf8 INSTAGRAM VISUAL</p>' +\n'<p style=\"color:'+c.gray+';font-size:11px;margin:0 0 8px;\">Prompt used: '+( prompts.instagram_image_prompt || '' ).substring(0,120)+'...</p>' +\n(hasInsta ? '<p style=\"color:'+c.green+';font-size:12px;margin:0 0 8px;\">\u2705 Image attached as: Instagram_Visual.png</p>' : '<p style=\"color:#ef4444;font-size:12px;margin:0 0 8px;\">\u26a0\ufe0f Image generation failed \u2014 retry manually.</p>') +\n'<p style=\"color:'+c.gray+';font-size:10px;margin:0 0 6px;text-transform:uppercase;letter-spacing:1px;\">INSTAGRAM CAPTION:</p>' +\n'<p style=\"color:'+c.light+';font-size:13px;line-height:1.6;margin:0;white-space:pre-wrap;\">'+(prompts.instagram_caption || '').replace(/</g,'&lt;')+'</p></div>' +\n\n'<div style=\"background:'+c.bg+';border-radius:8px;padding:14px;margin:0 0 16px;border-left:4px solid #0077b5;\">' +\n'<p style=\"color:#0077b5;font-size:13px;font-weight:700;margin:0 0 8px;\">\ud83d\udcbc LINKEDIN VISUAL</p>' +\n'<p style=\"color:'+c.gray+';font-size:11px;margin:0 0 8px;\">Prompt used: '+(prompts.linkedin_image_prompt || '').substring(0,120)+'...</p>' +\n(hasLinkedin ? '<p style=\"color:'+c.green+';font-size:12px;margin:0 0 8px;\">\u2705 Image attached as: LinkedIn_Visual.png</p>' : '<p style=\"color:#ef4444;font-size:12px;margin:0 0 8px;\">\u26a0\ufe0f Image generation failed \u2014 retry manually.</p>') +\n'<p style=\"color:'+c.gray+';font-size:10px;margin:0 0 6px;text-transform:uppercase;letter-spacing:1px;\">LINKEDIN CAPTION:</p>' +\n'<p style=\"color:'+c.light+';font-size:13px;line-height:1.6;margin:0;white-space:pre-wrap;\">'+(prompts.linkedin_caption || '').replace(/</g,'&lt;')+'</p></div>' +\n\n'<div style=\"background:#f59e0b22;border-radius:6px;padding:10px 14px;margin:0;border:1px solid #f59e0b44;\">' +\n'<p style=\"color:#f59e0b;font-size:12px;margin:0;\">\ud83d\udca1 These are AI-generated concept visuals. Use them as teasers, mood boards, or coming soon posts.</p></div>' +\n'</div></div>';\n\n// Prepare binary attachments\nconst binaryData = {};\n\nif (hasInsta) {\n  binaryData['instagramVisual'] = {\n    data: instaImageBase64,\n    mimeType: instaImageMime,\n    fileName: 'Instagram_Visual.png',\n    fileExtension: 'png'\n  };\n}\n\nif (hasLinkedin) {\n  binaryData['linkedinVisual'] = {\n    data: linkedinImageBase64,\n    mimeType: linkedinImageMime,\n    fileName: 'LinkedIn_Visual.png',\n    fileExtension: 'png'\n  };\n}\n\nreturn [{\n  json: {\n    agentEmail: prop.agentEmail,\n    agentName: prop.agentName,\n    propertyTitle: prop.propertyTitle,\n    price: prop.price,\n    emailBody,\n    hasInsta,\n    hasLinkedin\n  },\n  binary: binaryData\n}];"
+      },
+      "id": "51eab313-91ad-4227-a920-70e461acbb38",
+      "name": "\ud83d\udce6 Package Images + Captions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        864,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.agentEmail }}",
+        "subject": "={{ '\ud83c\udfa8 AI Marketing Visuals Ready: ' + $json.propertyTitle + ' | Instagram + LinkedIn Images' }}",
+        "message": "={{ $json.emailBody }}",
+        "options": {
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "instagramVisual"
+              },
+              {
+                "property": "linkedinVisual"
+              }
+            ]
+          }
+        }
+      },
+      "id": "5cf30f0d-47fd-4fc0-8bdf-87bd3cb05837",
+      "name": "\ud83d\udce7 Send Visuals to Agent",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1312,
+        256
+      ],
+      "webhookId": "a1cf7080-a191-42da-9e42-04cb423881fd",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $('\ud83d\udd00 Parse Marketing Kit').first().json;\nconst k = d.kit;\nconst c = { bg:'#0d1117', card:'#161b22', border:'#1e293b', blue:'#2563eb', green:'#22c55e', orange:'#f97316', teal:'#0d9488', purple:'#8b5cf6', white:'#ffffff', light:'#e2e8f0', gray:'#94a3b8' };\n\nconst channels = [\n  { name: '99acres / MagicBricks', status: 'Ready to publish', clr: c.blue },\n  { name: 'Housing.com / NoBroker', status: 'Ready to publish', clr: c.blue },\n  { name: 'Instagram Post + Story', status: 'Content ready', clr: c.purple },\n  { name: 'Facebook Marketplace', status: 'Content ready', clr: c.blue },\n  { name: 'WhatsApp Broadcast', status: 'Message ready to send', clr: c.green },\n  { name: 'Broker Network Pitch', status: 'Email ready', clr: c.orange },\n  { name: 'Buyer Follow-Up Sequence', status: '3 emails activated', clr: c.teal }\n];\n\nconst chRows = channels.map(ch =>\n  '<tr><td style=\"padding:10px 12px;border-bottom:1px solid ' + c.border + ';\">' +\n  '<table style=\"border-collapse:collapse;\"><tr>' +\n  '<td style=\"width:28px;vertical-align:top;\"><div style=\"width:22px;height:22px;background:' + ch.clr + '22;border-radius:50%;text-align:center;line-height:22px;font-size:12px;\">\u2705</div></td>' +\n  '<td style=\"padding-left:10px;\"><span style=\"color:' + c.white + ';font-size:13px;font-weight:600;\">' + ch.name + '</span><br><span style=\"color:' + ch.clr + ';font-size:11px;\">' + ch.status + '</span></td>' +\n  '</tr></table></td></tr>'\n).join('');\n\nconst ownerEmail =\n  '<div style=\"background:' + c.bg + ';padding:0;font-family:Segoe UI,Arial,sans-serif;max-width:700px;margin:0 auto;\">' +\n  '<div style=\"background:linear-gradient(135deg,#2563eb 0%,#1d4ed8 100%);padding:32px 24px;text-align:center;border-radius:8px 8px 0 0;\">' +\n  '<div style=\"font-size:36px;margin:0 0 8px;\">\ud83c\udfe0</div>' +\n  '<h1 style=\"margin:0;color:#fff;font-size:20px;font-weight:800;\">Your Property Marketing Plan Is Live</h1>' +\n  '<p style=\"margin:8px 0 0;color:#bfdbfe;font-size:14px;\">' + d.propertyTitle + ' | ' + d.price + '</p>' +\n  '</div>' +\n  '<div style=\"background:' + c.card + ';padding:24px;border:1px solid ' + c.border + ';border-top:none;\">' +\n  '<p style=\"color:' + c.light + ';font-size:14px;line-height:1.7;margin:0 0 20px;\">' + (k.owner_report_summary || 'Thank you for trusting ' + d.agencyName + ' with your property. Your marketing plan has been activated across multiple channels.') + '</p>' +\n  '<div style=\"background:' + c.bg + ';border-radius:8px;padding:14px;margin:0 0 20px;border:1px solid ' + c.border + ';\">' +\n  '<h3 style=\"margin:0 0 8px;color:' + c.orange + ';font-size:14px;\">\ud83d\udcca PROPERTY SUMMARY</h3>' +\n  '<table style=\"width:100%;border-collapse:collapse;\">' +\n  '<tr><td style=\"padding:5px 0;color:' + c.gray + ';width:110px;font-size:12px;\">Property</td><td style=\"padding:5px 0;color:' + c.white + ';font-size:13px;font-weight:600;\">' + d.propertyTitle + '</td></tr>' +\n  '<tr><td style=\"padding:5px 0;color:' + c.gray + ';font-size:12px;\">Location</td><td style=\"padding:5px 0;color:' + c.white + ';font-size:13px;\">' + d.location + '</td></tr>' +\n  '<tr><td style=\"padding:5px 0;color:' + c.gray + ';font-size:12px;\">Configuration</td><td style=\"padding:5px 0;color:' + c.white + ';font-size:13px;\">' + d.config + ' | ' + d.area + '</td></tr>' +\n  '<tr><td style=\"padding:5px 0;color:' + c.gray + ';font-size:12px;\">Listed Price</td><td style=\"padding:5px 0;color:' + c.green + ';font-size:15px;font-weight:800;\">' + d.price + '</td></tr>' +\n  '<tr><td style=\"padding:5px 0;color:' + c.gray + ';font-size:12px;\">Listed For</td><td style=\"padding:5px 0;color:' + c.white + ';font-size:13px;\">' + d.transactionType + '</td></tr>' +\n  '</table></div>' +\n  '<div style=\"background:' + c.bg + ';border-radius:8px;padding:14px;margin:0 0 20px;border:1px solid ' + c.border + ';\">' +\n  '<h3 style=\"margin:0 0 12px;color:' + c.blue + ';font-size:14px;\">\ud83d\udce3 MARKETING CHANNELS ACTIVATED</h3>' +\n  '<table style=\"width:100%;border-collapse:collapse;\">' + chRows + '</table></div>' +\n  '<div style=\"background:' + c.bg + ';border-radius:8px;padding:14px;margin:0 0 20px;border:1px solid ' + c.border + ';\">' +\n  '<h3 style=\"margin:0 0 8px;color:' + c.teal + ';font-size:14px;\">\ud83d\udcdd YOUR PROPERTY DESCRIPTION</h3>' +\n  '<p style=\"color:' + c.light + ';font-size:13px;line-height:1.6;margin:0;\">' + (k.portal_description_99acres || '') + '</p></div>' +\n  '<div style=\"background:' + c.bg + ';border-radius:8px;padding:14px;margin:0 0 20px;border:1px solid ' + c.border + ';\">' +\n  '<h3 style=\"margin:0 0 8px;color:' + c.green + ';font-size:14px;\">\ud83d\udcc5 WHAT TO EXPECT</h3>' +\n  '<table style=\"width:100%;border-collapse:collapse;\">' +\n  '<tr><td style=\"padding:6px 0;color:' + c.light + ';font-size:13px;\">\ud83d\udccc Your listing goes live on portals within 24 hours</td></tr>' +\n  '<tr><td style=\"padding:6px 0;color:' + c.light + ';font-size:13px;\">\ud83d\udccc Social media posts published within 48 hours</td></tr>' +\n  '<tr><td style=\"padding:6px 0;color:' + c.light + ';font-size:13px;\">\ud83d\udccc WhatsApp broadcast sent to our qualified buyer database</td></tr>' +\n  '<tr><td style=\"padding:6px 0;color:' + c.light + ';font-size:13px;\">\ud83d\udccc First inquiries expected within 3-5 business days</td></tr>' +\n  '<tr><td style=\"padding:6px 0;color:' + c.light + ';font-size:13px;\">\ud83d\udccc You will receive a weekly performance update every Monday</td></tr>' +\n  '</table></div>' +\n  '<div style=\"margin:20px 0 0;padding:16px 0 0;border-top:1px solid ' + c.border + ';\">' +\n  '<p style=\"color:' + c.light + ';font-size:14px;margin:0 0 12px;\">We are fully committed to getting your property the best possible deal. Please feel free to reach out anytime.</p>' +\n  '<table style=\"border-collapse:collapse;\"><tr>' +\n  '<td style=\"padding-right:12px;vertical-align:top;\"><div style=\"width:44px;height:44px;background:' + c.blue + ';border-radius:50%;text-align:center;line-height:44px;color:#fff;font-size:18px;font-weight:800;\">' + d.agentName.charAt(0).toUpperCase() + '</div></td>' +\n  '<td style=\"vertical-align:top;\"><p style=\"margin:0;color:' + c.blue + ';font-size:14px;font-weight:700;\">' + d.agentName + '</p>' +\n  '<p style=\"margin:2px 0 0;color:' + c.gray + ';font-size:12px;\">' + d.agencyName + '</p>' +\n  '<p style=\"margin:2px 0 0;color:' + c.light + ';font-size:12px;\">\ud83d\udcde ' + d.agentPhone + ' | \u2709\ufe0f ' + d.agentEmail + '</p>' +\n  '</td></tr></table></div>' +\n  '</div>' +\n  '<div style=\"background:' + c.bg + ';padding:12px;text-align:center;border-radius:0 0 8px 8px;border:1px solid ' + c.border + ';border-top:none;\">' +\n  '<p style=\"color:#475569;font-size:11px;margin:0;\">' + d.agencyName + ' \u2022 Property Marketing Report \u2022 ' + d.dateGenerated + '</p></div></div>';\n\nreturn [{ json: { ...d, ownerEmailHTML: ownerEmail } }];"
+      },
+      "id": "2bfe3745-f1bd-4e94-84c8-4437f4de7243",
+      "name": "\ud83d\udcdd Build Owner Report Email1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2208,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.ownerEmail }}",
+        "subject": "={{ '\ud83d\udcca Your Property Marketing Plan Is Live \u2014 ' + $json.propertyTitle + ' | ' + $json.agencyName }}",
+        "message": "={{ $json.ownerEmailHTML }}",
+        "options": {
+          "replyTo": "={{ $json.agentEmail }}"
+        }
+      },
+      "id": "0da43e79-7afc-4c93-8c0f-399f77baad83",
+      "name": "\ud83d\udce7 Send Report to Owner1",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2656,
+        64
+      ],
+      "webhookId": "b0f3d14b-a7fc-4eec-879d-136167bfcca7",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "formTitle": "\ud83c\udfe0 AI Real Estate Marketing Kit",
+        "formDescription": "Enter property details. AI will generate the complete marketing package \u2014 portal descriptions, social media posts, broker pitch, neighbourhood guide, open house invite, and follow-up emails.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Property Title",
+              "fieldType": "string",
+              "placeholder": "e.g. 3BHK Luxury Apartment in Gurgaon Sector 49",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Property Type",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Apartment / Flat"
+                  },
+                  {
+                    "option": "Independent House / Villa"
+                  },
+                  {
+                    "option": "Builder Floor"
+                  },
+                  {
+                    "option": "Penthouse"
+                  },
+                  {
+                    "option": "Plot / Land"
+                  },
+                  {
+                    "option": "Commercial Office Space"
+                  },
+                  {
+                    "option": "Commercial Shop / Showroom"
+                  },
+                  {
+                    "option": "Farmhouse"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Transaction Type",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Sale"
+                  },
+                  {
+                    "option": "Rent"
+                  },
+                  {
+                    "option": "Lease"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Price",
+              "fieldType": "string",
+              "placeholder": "e.g. 1.2 Cr or 45,000/month",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Location / Address",
+              "fieldType": "string",
+              "placeholder": "e.g. Sector 49, Gurgaon, Haryana",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Area (sq ft)",
+              "fieldType": "string",
+              "placeholder": "e.g. 1850 sq ft",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Bedrooms / Configuration",
+              "fieldType": "string",
+              "placeholder": "e.g. 3 BHK or 5000 sq ft office",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Key Features & Amenities",
+              "fieldType": "textarea",
+              "placeholder": "e.g. Modular kitchen, marble flooring, 2 covered parking, swimming pool, gym, clubhouse, 24x7 security, power backup, near metro station, schools nearby",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Builder / Society Name",
+              "fieldType": "string",
+              "placeholder": "e.g. DLF The Crest or Godrej Air"
+            },
+            {
+              "fieldLabel": "Possession Status",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Ready to Move"
+                  },
+                  {
+                    "option": "Under Construction - 2025"
+                  },
+                  {
+                    "option": "Under Construction - 2026"
+                  },
+                  {
+                    "option": "Under Construction - 2027"
+                  },
+                  {
+                    "option": "New Launch"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Furnishing",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Fully Furnished"
+                  },
+                  {
+                    "option": "Semi Furnished"
+                  },
+                  {
+                    "option": "Unfurnished"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Target Buyer Profile",
+              "fieldType": "textarea",
+              "placeholder": "e.g. IT professionals, families with school-going children, NRI investors, first-time homebuyers"
+            },
+            {
+              "fieldLabel": "Open House Date (if planned)",
+              "fieldType": "string",
+              "placeholder": "e.g. Sunday, 18 May 2026, 11 AM - 2 PM"
+            },
+            {
+              "fieldLabel": "Owner Name",
+              "fieldType": "string",
+              "placeholder": "Property owner's full name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Owner Email",
+              "fieldType": "string",
+              "placeholder": "YOUR_EMAIL@example.com",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Owner Phone",
+              "fieldType": "string",
+              "placeholder": "+91 98765 43210",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Agent / Broker Name",
+              "fieldType": "string",
+              "placeholder": "Your name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Agency Name",
+              "fieldType": "string",
+              "placeholder": "e.g. PropMart Realty",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Agent Phone",
+              "fieldType": "string",
+              "placeholder": "+91 98765 43210",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Agent Email",
+              "fieldType": "string",
+              "placeholder": "YOUR_EMAIL@example.com",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Reference Image",
+              "fieldType": "file"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7f949d98-cd13-4548-8904-cf1cf18b3dba",
+      "name": "\ud83d\udccb Property Listing Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -704,
+        64
+      ],
+      "webhookId": "cf67e0b4-60f5-4492-a947-4f748b6e0512"
+    },
+    {
+      "parameters": {
+        "jsCode": "const f = $input.first().json;\nconst get = (k) => (f[k] || '').trim();\n\nreturn [{ json: {\n  propertyTitle: get('Property Title'),\n  propertyType: get('Property Type'),\n  transactionType: get('Transaction Type'),\n  price: get('Price'),\n  location: get('Location / Address'),\n  area: get('Area (sq ft)'),\n  config: get('Bedrooms / Configuration'),\n  features: get('Key Features & Amenities'),\n  builder: get('Builder / Society Name'),\n  possession: get('Possession Status'),\n  furnishing: get('Furnishing'),\n  targetBuyer: get('Target Buyer Profile') || 'Families, working professionals, and investors',\n  openHouseDate: get('Open House Date (if planned)'),\n  ownerName: get('Owner Name'),\n  ownerEmail: get('Owner Email'),\n  ownerPhone: get('Owner Phone'),\n  agentName: get('Agent / Broker Name'),\n  agencyName: get('Agency Name'),\n  agentPhone: get('Agent Phone'),\n  agentEmail: get('Agent Email'),\n  timestamp: new Date().toISOString(),\n  dateGenerated: new Date().toLocaleDateString('en-IN', { year:'numeric', month:'long', day:'numeric' })\n}}];"
+      },
+      "id": "da989296-af7f-4202-b048-b94ef18a646b",
+      "name": "\ud83d\udd27 Parse Property Details",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -256,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'You are an expert Indian real estate marketing specialist. Generate a COMPLETE marketing kit for this property listing.\\n\\nPROPERTY DETAILS:\\nTitle: ' + $json.propertyTitle + '\\nType: ' + $json.propertyType + '\\nTransaction: ' + $json.transactionType + '\\nPrice: ' + $json.price + '\\nLocation: ' + $json.location + '\\nArea: ' + $json.area + '\\nConfiguration: ' + $json.config + '\\nFeatures: ' + $json.features + '\\nBuilder/Society: ' + $json.builder + '\\nPossession: ' + $json.possession + '\\nFurnishing: ' + $json.furnishing + '\\nTarget Buyers: ' + $json.targetBuyer + '\\nOpen House: ' + ($json.openHouseDate || 'Not scheduled yet') + '\\nAgent: ' + $json.agentName + ' | ' + $json.agencyName + ' | ' + $json.agentPhone + '\\nOwner: ' + $json.ownerName + '\\n\\nGenerate this EXACT JSON:\\n{\\n  \"portal_description_99acres\": \"Professional 200-word property description for 99acres/MagicBricks. Include all specs, amenities, location advantages. End with call-to-action.\",\\n  \"portal_description_short\": \"Crisp 50-word description for Housing.com or NoBroker style listing.\",\\n  \"portal_description_seo\": \"SEO-optimized 150-word description with keywords like buy/rent [config] in [location], [builder] [location] price, etc.\",\\n  \"instagram_caption\": \"Engaging Instagram post caption with emojis, property highlights, location tags, and call-to-action. Under 150 words. Include 15 relevant hashtags.\",\\n  \"instagram_story_text\": \"Short punchy text for Instagram story (under 30 words) with emoji and swipe up CTA.\",\\n  \"facebook_post\": \"Facebook marketplace style post. Detailed but conversational. Include all key details and CTA to contact.\",\\n  \"whatsapp_broadcast\": \"WhatsApp forward-friendly message. Formatted with emojis and line breaks. All key details. Under 200 words. End with agent contact.\",\\n  \"whatsapp_short\": \"Ultra-short WhatsApp message for quick sharing. Under 50 words with key specs and price.\",\\n  \"broker_pitch\": \"Professional email pitch to other brokers/channel partners offering this property for co-broking. Include commission mention. Under 150 words.\",\\n  \"neighbourhood_guide\": \"300-word neighbourhood guide covering: connectivity (metro, highway, airport distance), schools, hospitals, malls, restaurants, parks, upcoming development, why this location is great for the target buyer.\",\\n  \"open_house_invite\": \"Professional open house invitation with date, time, address, what to expect, RSVP details. Warm and inviting tone. Under 100 words.\",\\n  \"buyer_followup_email_1\": \"Follow-up email for interested buyer who visited or inquired. Warm, personal, includes property highlights and next step (site visit or call). Under 100 words.\",\\n  \"buyer_followup_email_2\": \"Second follow-up (5 days later) with urgency. Mention other interested parties. Offer to arrange another visit. Under 80 words.\",\\n  \"buyer_followup_email_3\": \"Final gentle follow-up (10 days later). No pressure. Leave door open. Under 60 words.\",\\n  \"comparison_points\": [\"5 key selling points that differentiate this property from competitors in the same area\"],\\n  \"objection_handling\": [{\"objection\": \"Common buyer objection\", \"response\": \"Professional response to overcome it\"}],\\n  \"price_justification\": \"3-4 sentences explaining why this property is priced right. Reference area rates, builder reputation, amenities value, appreciation potential.\",\\n  \"seo_keywords\": [\"20 SEO keywords for this property listing\"],\\n  \"target_audience_personas\": [{\"persona\": \"Buyer type\", \"age\": \"Age range\", \"income\": \"Income bracket\", \"motivation\": \"Why they would buy this\", \"where_to_find\": \"Where to target them (platform/location)\"}],\\n  \"owner_report_summary\": \"Professional 3-4 sentence summary for the property owner explaining what marketing has been activated and expected timeline for first inquiries.\"\\n}\\n\\nIMPORTANT: All content must be specific to THIS property in THIS location. Use actual location names, nearby landmarks, and real area advantages. Write in Indian English. Prices in INR. Make WhatsApp messages forward-friendly. Return ONLY valid JSON. No markdown, no backticks.' }] }], generationConfig: { temperature: 0.7, maxOutputTokens: 8192 } }) }}",
+        "options": {}
+      },
+      "id": "424235ca-fe3d-44c2-a12d-95fbc8350c0b",
+      "name": "\ud83e\udd16 Gemini: Generate Marketing Kit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        192,
+        -32
+      ],
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Query Auth account"
+        },
+        "openAiApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiResp = $input.first().json;\nconst prop = $('\ud83d\udd27 Parse Property Details').first().json;\n\nlet kit = {};\ntry {\n  const raw = aiResp?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';\n  kit = JSON.parse(raw.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim());\n} catch (e) {\n  kit = {\n    portal_description_99acres: `${prop.config} ${prop.propertyType} for ${prop.transactionType} in ${prop.location}. ${prop.area}. ${prop.features}. ${prop.possession}. ${prop.furnishing}. Contact: ${prop.agentName} - ${prop.agentPhone}`,\n    portal_description_short: `${prop.config} ${prop.propertyType} in ${prop.location}. ${prop.area}. ${prop.price}. ${prop.possession}. Call ${prop.agentPhone}`,\n    portal_description_seo: `${prop.config} ${prop.propertyType} for ${prop.transactionType} in ${prop.location} at ${prop.price}. ${prop.features}. Contact ${prop.agentName}.`,\n    instagram_caption: `\ud83c\udfe0 ${prop.propertyTitle}\\n\ud83d\udccd ${prop.location}\\n\ud83d\udcb0 ${prop.price}\\n\ud83d\udcd0 ${prop.area}\\n\\nDM for details!`,\n    instagram_story_text: `\ud83d\udd25 ${prop.config} in ${prop.location} | ${prop.price} | DM Now!`,\n    facebook_post: `${prop.propertyTitle}\\n\\n${prop.config} | ${prop.area} | ${prop.location}\\nPrice: ${prop.price}\\n${prop.features}\\n\\nContact: ${prop.agentName} - ${prop.agentPhone}`,\n    whatsapp_broadcast: `\ud83c\udfe0 *${prop.propertyTitle}*\\n\ud83d\udccd ${prop.location}\\n\ud83d\udcb0 ${prop.price}\\n\ud83d\udcd0 ${prop.area}\\n\ud83c\udfd7 ${prop.possession}\\n\\n\u2705 ${prop.features}\\n\\n\ud83d\udcde ${prop.agentName} - ${prop.agentPhone}`,\n    whatsapp_short: `${prop.config} | ${prop.location} | ${prop.price} | ${prop.agentPhone}`,\n    broker_pitch: `Dear Partner, sharing an exclusive listing: ${prop.propertyTitle} at ${prop.price}. Contact for co-broking.`,\n    neighbourhood_guide: `${prop.location} is a well-connected locality with excellent infrastructure.`,\n    open_house_invite: prop.openHouseDate ? `You are invited to visit ${prop.propertyTitle} on ${prop.openHouseDate}.` : 'Open house date not scheduled.',\n    buyer_followup_email_1: `Hi, thank you for your interest in ${prop.propertyTitle}. Would you like to schedule a visit?`,\n    buyer_followup_email_2: `Hi, just checking in about ${prop.propertyTitle}. We have had other inquiries. Would you like to discuss further?`,\n    buyer_followup_email_3: `Hi, wanted to follow up one last time about ${prop.propertyTitle}. No pressure at all.`,\n    comparison_points: ['Prime location', 'Competitive pricing', 'Modern amenities', 'Good connectivity', 'Reputed builder'],\n    objection_handling: [{objection: 'Price is too high', response: 'The price reflects premium amenities and location advantages.'}],\n    price_justification: `This property is competitively priced for ${prop.location}.`,\n    seo_keywords: [`${prop.config} in ${prop.location}`, `${prop.propertyType} for ${prop.transactionType} ${prop.location}`],\n    target_audience_personas: [{persona: 'Working Professional', age: '28-40', income: '15-30 LPA', motivation: 'Upgrade to bigger space', where_to_find: 'LinkedIn, Instagram'}],\n    owner_report_summary: `Your property at ${prop.location} has been listed and marketing has been activated across multiple channels.`\n  };\n}\n\nreturn [{ json: { ...prop, kit } }];"
+      },
+      "id": "8999e281-0b09-408b-aea4-a1a3e67d21e4",
+      "name": "\ud83d\udd00 Parse Marketing Kit",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1V8jeCy8LEgdURfdN-oIvxcgepPkS_3HSBBk-ljirJus",
+          "mode": "list",
+          "cachedResultName": "AI Real Estate Listings",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1V8jeCy8LEgdURfdN-oIvxcgepPkS_3HSBBk-ljirJus/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Listings",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1V8jeCy8LEgdURfdN-oIvxcgepPkS_3HSBBk-ljirJus/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "propertyTitle",
+              "displayName": "propertyTitle",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "propertyType",
+              "displayName": "propertyType",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "transactionType",
+              "displayName": "transactionType",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "price",
+              "displayName": "price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "area",
+              "displayName": "area",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "config",
+              "displayName": "config",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "features",
+              "displayName": "features",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "builder",
+              "displayName": "builder",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "possession",
+              "displayName": "possession",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "furnishing",
+              "displayName": "furnishing",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "targetBuyer",
+              "displayName": "targetBuyer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "openHouseDate",
+              "displayName": "openHouseDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ownerName",
+              "displayName": "ownerName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ownerEmail",
+              "displayName": "ownerEmail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ownerPhone",
+              "displayName": "ownerPhone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "agentName",
+              "displayName": "agentName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "agencyName",
+              "displayName": "agencyName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "agentPhone",
+              "displayName": "agentPhone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "agentEmail",
+              "displayName": "agentEmail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "dateGenerated",
+              "displayName": "dateGenerated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "kit",
+              "displayName": "kit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "198bbbf3-9186-4075-8f24-b40cf8b67db5",
+      "name": "\ud83d\udcca Log to Listings Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        640,
+        -128
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst k = d.kit;\n\nconst colors = { bg:'#0d1117', card:'#161b22', border:'#1e293b', orange:'#f97316', blue:'#2563eb', teal:'#0d9488', green:'#22c55e', purple:'#8b5cf6', yellow:'#f59e0b', pink:'#ec4899', cyan:'#06b6d4', red:'#ef4444', white:'#ffffff', light:'#e2e8f0', gray:'#94a3b8' };\n\nconst section = (icon, title, content, clr) =>\n  '<div style=\"margin-bottom:16px;\"><div style=\"background:' + colors.card + ';border-radius:8px;overflow:hidden;border:1px solid ' + colors.border + ';\">' +\n  '<div style=\"background:linear-gradient(135deg,' + clr + ' 0%,' + clr + '99 100%);padding:12px 16px;\">' +\n  '<h2 style=\"margin:0;color:#fff;font-size:14px;font-weight:700;\">' + icon + '  ' + title + '</h2></div>' +\n  '<div style=\"padding:14px;\">' + content + '</div></div></div>';\n\nconst textBlock = (text) => '<p style=\"color:' + colors.light + ';font-size:13px;line-height:1.7;margin:0;white-space:pre-wrap;\">' + (text || '').replace(/\\n/g, '<br>') + '</p>';\n\nconst copyBlock = (label, text) => '<div style=\"background:' + colors.bg + ';border-radius:6px;padding:12px;margin:6px 0;border:1px solid ' + colors.border + ';\">' +\n  '<p style=\"color:' + colors.gray + ';font-size:10px;margin:0 0 6px;text-transform:uppercase;letter-spacing:1px;\">' + label + '</p>' +\n  '<p style=\"color:' + colors.light + ';font-size:13px;line-height:1.6;margin:0;white-space:pre-wrap;\">' + (text || '').replace(/\\n/g, '<br>') + '</p></div>';\n\nconst compPoints = (k.comparison_points || []).map(p => '<tr><td style=\"padding:6px 12px;color:' + colors.light + ';font-size:13px;border-bottom:1px solid ' + colors.border + ';\">\u2713 ' + p + '</td></tr>').join('');\n\nconst objections = (k.objection_handling || []).map(o => '<div style=\"background:' + colors.bg + ';border-radius:6px;padding:10px;margin:6px 0;border:1px solid ' + colors.border + ';\">' +\n  '<p style=\"color:' + colors.red + ';font-size:12px;font-weight:600;margin:0 0 4px;\">\u274c ' + o.objection + '</p>' +\n  '<p style=\"color:' + colors.green + ';font-size:12px;margin:0;\">\u2705 ' + o.response + '</p></div>').join('');\n\nconst personas = (k.target_audience_personas || []).map(p => '<div style=\"background:' + colors.bg + ';border-radius:6px;padding:10px;margin:6px 0;border:1px solid ' + colors.border + ';\">' +\n  '<p style=\"color:' + colors.orange + ';font-size:13px;font-weight:600;margin:0 0 4px;\">' + p.persona + '</p>' +\n  '<p style=\"color:' + colors.gray + ';font-size:11px;margin:0;\">Age: ' + p.age + ' | Income: ' + p.income + '</p>' +\n  '<p style=\"color:' + colors.light + ';font-size:12px;margin:4px 0 0;\">Motivation: ' + p.motivation + '</p>' +\n  '<p style=\"color:' + colors.teal + ';font-size:11px;margin:2px 0 0;\">\ud83d\udccd Find them: ' + p.where_to_find + '</p></div>').join('');\n\nconst email = '<div style=\"background:' + colors.bg + ';padding:0;font-family:Segoe UI,Arial,sans-serif;max-width:720px;margin:0 auto;\">' +\n\n'<div style=\"background:linear-gradient(135deg,#f97316 0%,#dc2626 100%);padding:32px 24px;text-align:center;border-radius:8px 8px 0 0;\">' +\n'<div style=\"font-size:36px;margin:0 0 8px;\">\ud83c\udfe0</div>' +\n'<h1 style=\"margin:0;color:#fff;font-size:22px;font-weight:800;\">REAL ESTATE MARKETING KIT</h1>' +\n'<p style=\"margin:8px 0 0;color:#fed7aa;font-size:15px;\">' + d.propertyTitle + '</p>' +\n'<p style=\"margin:4px 0 0;color:#fbbf24;font-size:18px;font-weight:800;\">' + d.price + '</p></div>' +\n\n'<div style=\"background:' + colors.card + ';padding:24px;border:1px solid ' + colors.border + ';border-top:none;\">' +\n\n'<div style=\"background:' + colors.bg + ';border-radius:8px;padding:14px;margin:0 0 20px;border:1px solid ' + colors.border + ';\">' +\n'<table style=\"width:100%;border-collapse:collapse;\">' +\n'<tr><td style=\"padding:4px 0;color:' + colors.gray + ';width:110px;font-size:12px;\">\ud83d\udccd Location</td><td style=\"padding:4px 0;color:' + colors.white + ';font-size:13px;\">' + d.location + '</td></tr>' +\n'<tr><td style=\"padding:4px 0;color:' + colors.gray + ';font-size:12px;\">\ud83c\udfd7 Type</td><td style=\"padding:4px 0;color:' + colors.white + ';font-size:13px;\">' + d.config + ' ' + d.propertyType + '</td></tr>' +\n'<tr><td style=\"padding:4px 0;color:' + colors.gray + ';font-size:12px;\">\ud83d\udcd0 Area</td><td style=\"padding:4px 0;color:' + colors.white + ';font-size:13px;\">' + d.area + '</td></tr>' +\n'<tr><td style=\"padding:4px 0;color:' + colors.gray + ';font-size:12px;\">\ud83d\udd11 Possession</td><td style=\"padding:4px 0;color:' + colors.white + ';font-size:13px;\">' + d.possession + '</td></tr>' +\n'<tr><td style=\"padding:4px 0;color:' + colors.gray + ';font-size:12px;\">\ud83e\ude91 Furnishing</td><td style=\"padding:4px 0;color:' + colors.white + ';font-size:13px;\">' + d.furnishing + '</td></tr>' +\n'<tr><td style=\"padding:4px 0;color:' + colors.gray + ';font-size:12px;\">\ud83c\udfe2 Builder</td><td style=\"padding:4px 0;color:' + colors.white + ';font-size:13px;\">' + (d.builder || 'N/A') + '</td></tr>' +\n'</table></div>' +\n\nsection('\ud83c\udf10', 'PORTAL DESCRIPTIONS (Copy-Paste Ready)',\n  copyBlock('99ACRES / MAGICBRICKS (200 words)', k.portal_description_99acres) +\n  copyBlock('HOUSING.COM / NOBROKER (50 words)', k.portal_description_short) +\n  copyBlock('SEO-OPTIMIZED (150 words)', k.portal_description_seo),\n  colors.blue) +\n\nsection('\ud83d\udcf1', 'SOCIAL MEDIA CONTENT',\n  copyBlock('INSTAGRAM POST CAPTION', k.instagram_caption) +\n  copyBlock('INSTAGRAM STORY TEXT', k.instagram_story_text) +\n  copyBlock('FACEBOOK POST', k.facebook_post),\n  colors.pink) +\n\nsection('\ud83d\udcac', 'WHATSAPP MESSAGES (Forward-Ready)',\n  copyBlock('WHATSAPP BROADCAST (Detailed)', k.whatsapp_broadcast) +\n  copyBlock('WHATSAPP SHORT (Quick Share)', k.whatsapp_short),\n  colors.green) +\n\nsection('\ud83e\udd1d', 'BROKER / CHANNEL PARTNER PITCH', textBlock(k.broker_pitch), colors.purple) +\n\nsection('\ud83d\udccd', 'NEIGHBOURHOOD GUIDE', textBlock(k.neighbourhood_guide), colors.teal) +\n\n(d.openHouseDate ? section('\ud83c\udfe1', 'OPEN HOUSE INVITATION', textBlock(k.open_house_invite), colors.yellow) : '') +\n\nsection('\ud83d\udce7', 'BUYER FOLLOW-UP EMAIL SEQUENCE',\n  copyBlock('EMAIL 1 \u2014 After Inquiry (Day 1)', k.buyer_followup_email_1) +\n  copyBlock('EMAIL 2 \u2014 Create Urgency (Day 5)', k.buyer_followup_email_2) +\n  copyBlock('EMAIL 3 \u2014 Gentle Close (Day 10)', k.buyer_followup_email_3),\n  colors.orange) +\n\nsection('\ud83d\udcb0', 'PRICE JUSTIFICATION (For Negotiations)', textBlock(k.price_justification), colors.green) +\n\nsection('\u26a1', 'COMPETITIVE ADVANTAGES', '<table style=\"width:100%;border-collapse:collapse;\">' + compPoints + '</table>', colors.cyan) +\n\nsection('\ud83d\udee1\ufe0f', 'OBJECTION HANDLING', objections, colors.red) +\n\nsection('\ud83c\udfaf', 'TARGET BUYER PERSONAS', personas, colors.orange) +\n\nsection('\ud83d\udd0d', 'SEO KEYWORDS', '<p style=\"color:' + colors.light + ';font-size:12px;line-height:2;margin:0;\">' + (k.seo_keywords || []).map(kw => '<span style=\"display:inline-block;background:' + colors.bg + ';padding:3px 10px;border-radius:12px;margin:2px 4px;border:1px solid ' + colors.border + ';\">' + kw + '</span>').join('') + '</p>', colors.blue) +\n\n'<div style=\"margin:20px 0 0;padding:16px 0 0;border-top:1px solid ' + colors.border + ';\">' +\n'<table style=\"border-collapse:collapse;\"><tr>' +\n'<td style=\"padding-right:12px;vertical-align:top;\"><div style=\"width:44px;height:44px;background:' + colors.orange + ';border-radius:50%;text-align:center;line-height:44px;color:#fff;font-size:18px;font-weight:800;\">' + d.agentName.charAt(0).toUpperCase() + '</div></td>' +\n'<td style=\"vertical-align:top;\"><p style=\"margin:0;color:' + colors.orange + ';font-size:14px;font-weight:700;\">' + d.agentName + '</p>' +\n'<p style=\"margin:2px 0 0;color:' + colors.gray + ';font-size:12px;\">' + d.agencyName + '</p>' +\n'<p style=\"margin:2px 0 0;color:' + colors.light + ';font-size:12px;\">\ud83d\udcde ' + d.agentPhone + ' | \u2709\ufe0f ' + d.agentEmail + '</p></td></tr></table></div>' +\n\n'</div>' +\n'<div style=\"background:' + colors.bg + ';padding:12px;text-align:center;border-radius:0 0 8px 8px;border:1px solid ' + colors.border + ';border-top:none;\">' +\n'<p style=\"color:#475569;font-size:11px;margin:0;\">Generated by AI Real Estate Marketing Kit \u2022 ' + d.dateGenerated + '</p></div></div>';\n\nreturn [{ json: { ...d, marketingEmail: email } }];"
+      },
+      "id": "5100dd99-ef3e-45de-b796-fe64371af421",
+      "name": "\ud83d\udcdd Build HTML Marketing Kit Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1536,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.agentEmail }}",
+        "subject": "={{ '\ud83c\udfe0 Marketing Kit Ready: ' + $json.propertyTitle + ' | ' + $json.price + ' | ' + $json.location }}",
+        "message": "={{ $json.marketingEmail }}",
+        "options": {}
+      },
+      "id": "5347d9d8-56d6-4164-9772-c752b224512a",
+      "name": "\ud83d\udce7 Send Marketing Kit to Agent",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1984,
+        64
+      ],
+      "webhookId": "20496e3e-fe27-4629-a923-727346a846eb",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "value": true,
+              "type": "boolean",
+              "id": "11111111-1111-1111-1111-111111111111",
+              "name": "safeMode"
+            },
+            {
+              "name": "scoreThreshold",
+              "id": "22222222-2222-2222-2222-222222222222",
+              "type": "number",
+              "value": 6
+            },
+            {
+              "name": "personaCount",
+              "id": "33333333-3333-3333-3333-333333333333",
+              "type": "number",
+              "value": 3
+            },
+            {
+              "value": "YOUR_EMAIL@example.com",
+              "name": "testEmail",
+              "id": "44444444-4444-4444-4444-444444444444",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "92fb4e36-6580-455c-8c35-d20af991069d",
+      "name": "\u2699\ufe0f Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -480,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $('\u2699\ufe0f Config').first().json.safeMode }}",
+              "rightValue": "",
+              "id": "c1",
+              "operator": {
+                "operation": "true",
+                "type": "boolean",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f0abf64c-b615-4528-aef5-3c68f3d63ee0",
+      "name": "SafeMode Check 1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1760,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "operator": {
+                "singleValue": true,
+                "operation": "true",
+                "type": "boolean"
+              },
+              "id": "c2",
+              "leftValue": "={{ $('\u2699\ufe0f Config').first().json.safeMode }}",
+              "rightValue": ""
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6b05c94e-9c52-46e7-8737-379e1e8f4798",
+      "name": "SafeMode Check 2",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2432,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "operator": {
+                "type": "boolean",
+                "singleValue": true,
+                "operation": "true"
+              },
+              "id": "c3",
+              "rightValue": "",
+              "leftValue": "={{ $('\u2699\ufe0f Config').first().json.safeMode }}"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4ffe1331-6dd4-4a74-8e3d-705dfda14683",
+      "name": "SafeMode Check 3",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1088,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfor (let item of items) {\n  const data = item.json;\n  const fieldsToCheck = [\n    'propertyTitle', 'propertyType', 'transactionType', 'price', \n    'location', 'area', 'config', 'features', 'builder', \n    'possession', 'furnishing', 'targetBuyer', 'openHouseDate'\n  ];\n  \n  let filledCount = 0;\n  let weaknesses = [];\n  \n  for (const field of fieldsToCheck) {\n    if (data[field] && String(data[field]).trim() !== '' && String(data[field]).trim() !== 'null' && String(data[field]).trim() !== 'undefined') {\n      filledCount++;\n    } else {\n      weaknesses.push(field);\n    }\n  }\n  \n  const score = Math.max(1, Math.round((filledCount / fieldsToCheck.length) * 10));\n  \n  let band = \"\";\n  if (score >= 8) band = \"Excellent\";\n  else if (score >= 6) band = \"Good\";\n  else band = \"Needs Enrichment\";\n  \n  data.score = score;\n  data.band = band;\n  data.weaknesses = weaknesses;\n  data.needsEnrichment = score < 6;\n}\n\nreturn items;"
+      },
+      "id": "fa29159d-0958-455e-b725-94d95af39314",
+      "name": "\ud83c\udfc6 Score Listing Quality",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"gpt-4o-mini\",\n  \"max_tokens\": 1000,\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are a real estate buyer persona expert. Return only valid JSON, no markdown.\"\n    },\n    {\n      \"role\": \"user\", \n      \"content\": \"Property: {{ $json.propertyTitle }}, Price: {{ $json.price }}, Location: {{ $json.location }}, Config: {{ $json.config }}, Features: {{ $json.features }}. Identify 3 ideal buyer personas. Return JSON array with fields: persona_name, age_range, income_bracket, motivation, best_channel, tailored_headline\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "id": "38426f8a-1161-4f33-a949-6e8edf424ca8",
+      "name": "\ud83c\udfaf Persona Engine AI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        640,
+        64
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiResp = $input.first().json;\nconst prop = $('\ud83d\udd00 Parse Marketing Kit').first().json;\n\nlet aiPersonas = [];\ntry {\n  const content = aiResp.choices[0].message.content;\n  const raw = content.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim();\n  aiPersonas = JSON.parse(raw);\n} catch (e) {\n  aiPersonas = [];\n}\n\nreturn [{ json: { ...prop, aiPersonas } }];"
+      },
+      "id": "206550e1-2052-4d4f-823f-624417e7c658",
+      "name": "\ud83d\udd00 Parse Personas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        864,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"gpt-4o-mini\",\n  \"max_tokens\": 800,\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are a real estate competitive positioning expert. Return only valid JSON, no markdown.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Property: {{ $json.propertyTitle }}, Price: {{ $json.price }}, Location: {{ $json.location }}, Features: {{ $json.features }}. Return JSON with fields: why_this_wins (string), price_justification (string), top_objections (array of 2 objects with objection and handler fields), confidence_score (number 1-10)\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "id": "f4e9115a-d7cc-4eaf-b6d9-4104591563cb",
+      "name": "\ud83c\udfc6 Positioning Engine AI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1088,
+        64
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiResp = $input.first().json;\nconst prop = $('\ud83d\udd00 Parse Personas').first().json;\n\nlet positioning = {};\ntry {\n  const content = aiResp.choices[0].message.content;\n  const raw = content.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim();\n  positioning = JSON.parse(raw);\n} catch (e) {\n  positioning = {};\n}\n\nreturn [{ json: { ...prop, positioning } }];"
+      },
+      "id": "fb466715-9de5-4d5e-8a1a-05067cdd5702",
+      "name": "\ud83d\udd00 Parse Positioning",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1312,
+        64
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "\ud83e\udd16 Gemini: Create Image Prompts": {
+      "main": [
+        [
+          {
+            "node": "\ud83d\udd00 Parse Image Prompts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "\ud83d\udd00 Parse Image Prompts": {
+      "main": [
+        [
+          {
+            "node": "\ud83c\udfa8 Gemini Image: Generate Instagram Visual",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "\ud83c\udfa8 Gemini Image: Generate Instagram Visual": {
+      "main": [
+        [
+          {
+            "node": "\ud83c\udfa8 Gemini Image: Generate LinkedIn Visual",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "\ud83c\udfa8 Gemini Image: Generate LinkedIn Visual": {
+      "main": [
+        [
+          {
+            "node": "\ud83d\udce6 Package Images + Captions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "\ud83d\udd27 Parse Property Details": {
+      "main": [
+        [
+          {
+            "node": "\ud83e\udd16 Gemini: Create Image Prompts",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "\ud83c\udfc6 Score Listing Quality",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "\ud83e\udd16 Gemini: Generate Marketing Kit": {
+      "main": [
+        [
+          {
+            "node": "\ud83d\udd00 Parse Marketing Kit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "\ud83d\udd00 Parse Marketing Kit": {
+      "main": [
+        [
+          {
+            "node": "\ud83d\udcca Log to Listings Sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "\ud83c\udfaf Persona Engine AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "\ud83d\udce7 Send Marketing Kit to Agent": {
+      "main": [
+        [
+          {
+            "node": "\ud83d\udcdd Build Owner Report Email1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "\ud83d\udccb Property Listing Form": {
+      "main": [
+        [
+          {
+            "node": "\u2699\ufe0f Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "\u2699\ufe0f Config": {
+      "main": [
+        [
+          {
+            "node": "\ud83d\udd27 Parse Property Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "\ud83d\udcdd Build HTML Marketing Kit Email": {
+      "main": [
+        [
+          {
+            "node": "SafeMode Check 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SafeMode Check 1": {
+      "main": [
+        [
+          {
+            "node": "\ud83d\udce7 Send Marketing Kit to Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "\ud83d\udce7 Send Marketing Kit to Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "\ud83d\udcdd Build Owner Report Email1": {
+      "main": [
+        [
+          {
+            "node": "SafeMode Check 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SafeMode Check 2": {
+      "main": [
+        [
+          {
+            "node": "\ud83d\udce7 Send Report to Owner1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "\ud83d\udce6 Package Images + Captions": {
+      "main": [
+        [
+          {
+            "node": "SafeMode Check 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SafeMode Check 3": {
+      "main": [
+        [
+          {
+            "node": "\ud83d\udce7 Send Visuals to Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "\ud83c\udfc6 Score Listing Quality": {
+      "main": [
+        [
+          {
+            "node": "\ud83e\udd16 Gemini: Generate Marketing Kit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "\ud83c\udfaf Persona Engine AI": {
+      "main": [
+        [
+          {
+            "node": "\ud83d\udd00 Parse Personas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "\ud83d\udd00 Parse Personas": {
+      "main": [
+        [
+          {
+            "node": "\ud83c\udfc6 Positioning Engine AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "\ud83c\udfc6 Positioning Engine AI": {
+      "main": [
+        [
+          {
+            "node": "\ud83d\udd00 Parse Positioning",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "\ud83d\udd00 Parse Positioning": {
+      "main": [
+        [
+          {
+            "node": "\ud83d\udcdd Build HTML Marketing Kit Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "YOUR_VERSION_ID",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "id": "YOUR_WORKFLOW_ID",
+  "tags": []
+}
