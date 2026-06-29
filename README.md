@@ -1,4 +1,4 @@
-# 🏠 AI Real Estate Marketing Kit — Top 1% Agency Edition
+# 🏠 AI Real Estate Marketing Automation — Top 1% Agency Edition
 
 An end-to-end n8n automation that converts one property listing intake into a complete go-to-market package in under 60 seconds.
 
